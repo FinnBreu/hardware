@@ -19,6 +19,9 @@ constexpr uint8_t kRegWhoAmI = 0x0f;
 constexpr uint8_t kRegCtrl1Xl = 0x10;
 constexpr uint8_t kRegCtrl2G = 0x11;
 constexpr uint8_t kRegCtrl3C = 0x12;
+constexpr uint8_t kRegCtrl4C = 0x13;
+constexpr uint8_t kRegCtrl6C = 0x15;
+constexpr uint8_t kRegCtrl8Xl = 0x17;
 constexpr uint8_t kRegOutxLG = 0x22;
 constexpr uint8_t kCtrl3BduAndAutoIncrement = 0x44;
 constexpr double kGravity = 9.81;
@@ -72,8 +75,31 @@ void Ism330::ConfigureSensor() {
 
   const auto odr = SelectOdr(config_.output_data_rate_hz);
   configured_output_data_rate_hz_ = odr.hz;
+  lowpass_description_ = "device defaults";
+  if (config_.narrow_lowpass) {
+    if (who_am_i_ == 0x6a) {
+      // ISM330DLC: CTRL8_XL LPF2_XL_EN=1, HPCF_XL=10, low-pass path.
+      // The gyro's LPF2 is fixed by ODR (33 Hz at 104 Hz ODR).
+      WriteRegister(kRegCtrl8Xl, 0xc0);
+      lowpass_description_ = "DLC accel ODR/9; gyro fixed LPF2";
+    } else if (who_am_i_ == 0x6b && odr.hz == 104.0) {
+      // ISM330DHCX: accel LPF2 ODR/10 (closest to ODR/9).
+      // Gyro LPF1 FTYPE=111 gives 11.6 Hz at 104 Hz ODR.
+      WriteRegister(kRegCtrl8Xl, 0x20);
+      WriteRegister(kRegCtrl6C, 0x07);
+      WriteRegister(kRegCtrl4C, 0x02);
+      lowpass_description_ = "DHCX accel ODR/10; gyro 11.6 Hz";
+    } else {
+      throw std::runtime_error(
+          "Narrow low-pass requires ISM330DLC (0x6a), or "
+          "ISM330DHCX (0x6b) at 104 Hz ODR");
+    }
+  }
   WriteRegister(kRegCtrl3C, kCtrl3BduAndAutoIncrement);
-  WriteRegister(kRegCtrl1Xl, odr.bits | AccelRangeBits(config_.accel_range_g));
+  const uint8_t accel_filter_enable =
+      config_.narrow_lowpass && who_am_i_ == 0x6b ? 0x02 : 0x00;
+  WriteRegister(kRegCtrl1Xl, odr.bits | AccelRangeBits(config_.accel_range_g) |
+                                accel_filter_enable);
   WriteRegister(kRegCtrl2G, odr.bits | GyroRangeBits(config_.gyro_range_dps));
 }
 

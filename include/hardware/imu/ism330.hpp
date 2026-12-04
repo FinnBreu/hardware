@@ -16,6 +16,7 @@ class Ism330 {
     double output_data_rate_hz{104.0};
     double accel_range_g{4.0};
     double gyro_range_dps{500.0};
+    bool narrow_lowpass{false};
     bool check_who_am_i{true};
     std::vector<int64_t> expected_who_am_i{0x6a, 0x6b, 0x6c};
   };
@@ -40,6 +41,7 @@ class Ism330 {
     return configured_output_data_rate_hz_;
   }
   uint8_t who_am_i() const { return who_am_i_; }
+  const std::string& lowpass_description() const { return lowpass_description_; }
 
  private:
   void ConfigureSensor();
@@ -60,6 +62,7 @@ class Ism330 {
   double gyro_scale_{0.0};
   double configured_output_data_rate_hz_{0.0};
   uint8_t who_am_i_{0};
+  std::string lowpass_description_{"default"};
 };
 
 }  // namespace imu

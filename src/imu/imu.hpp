@@ -23,6 +23,7 @@ class Imu : public rclcpp::Node {
     double publish_rate_hz{104.0};
     double accel_range_g{4.0};
     double gyro_range_dps{500.0};
+    bool narrow_lowpass{false};
     double accel_stddev{0.05};
     double gyro_stddev{0.005};
     bool check_who_am_i{true};

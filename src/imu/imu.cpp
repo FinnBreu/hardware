@@ -33,6 +33,8 @@ void Imu::InitParams() {
       declare_parameter<double>("accel_range_g", params_.accel_range_g);
   params_.gyro_range_dps =
       declare_parameter<double>("gyro_range_dps", params_.gyro_range_dps);
+  params_.narrow_lowpass =
+      declare_parameter<bool>("narrow_lowpass", params_.narrow_lowpass);
   params_.accel_stddev =
       declare_parameter<double>("accel_stddev", params_.accel_stddev);
   params_.gyro_stddev =
@@ -75,9 +77,10 @@ bool Imu::EnsureSensorInitialized() {
 
   RCLCPP_INFO(
       get_logger(),
-      "Initialized ISM330 on %s at 0x%02x, WHO_AM_I=0x%02x, ODR=%.1f Hz",
+      "Initialized ISM330 on %s at 0x%02x, WHO_AM_I=0x%02x, ODR=%.1f Hz, filters=%s",
       params_.i2c_bus.c_str(), params_.i2c_address, sensor_.who_am_i(),
-      sensor_.configured_output_data_rate_hz());
+      sensor_.configured_output_data_rate_hz(),
+      sensor_.lowpass_description().c_str());
   sensor_initialized_ = true;
   sensor_init_failure_logged_ = false;
   return true;
@@ -129,6 +132,7 @@ Ism330::Config Imu::SensorConfig() const {
   config.output_data_rate_hz = params_.publish_rate_hz;
   config.accel_range_g = params_.accel_range_g;
   config.gyro_range_dps = params_.gyro_range_dps;
+  config.narrow_lowpass = params_.narrow_lowpass;
   config.check_who_am_i = params_.check_who_am_i;
   config.expected_who_am_i = params_.expected_who_am_i;
   return config;
