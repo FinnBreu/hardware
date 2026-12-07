@@ -39,7 +39,7 @@ def declare_launch_args(launch_description: LaunchDescription):
     launch_description.add_action(action)
     action = DeclareLaunchArgument(
         'use_camera',
-        default_value='true',
+        default_value='false',
         choices=['true', 'false'],
         description='Launch the vertical camera.',
     )
