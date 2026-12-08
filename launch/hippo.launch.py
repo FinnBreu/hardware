@@ -50,6 +50,10 @@ def declare_launch_args(launch_description: LaunchDescription):
         description='Path to the vertical camera configuration file.',
     )
     launch_description.add_action(action)
+    launch_description.add_action(DeclareLaunchArgument(
+        'esc_command_timing_csv', default_value='',
+        description='Optional CSV path for thruster command receipt and I2C write timing.',
+    ))
 
 
 def include_vertical_camera_node():
@@ -168,6 +172,7 @@ def add_esc_commander():
     return Node(
         executable='esc_commander_node',
         package='esc',
+        parameters=[{'command_timing_csv': LaunchConfiguration('esc_command_timing_csv')}],
     )
 
 
